@@ -555,6 +555,202 @@ function seasonEvents(region, todayIso){
       rrule:'FREQ=MONTHLY;INTERVAL=12', alarms:[0] };
   });
 }
+const CHECKLIST_EVERY = ['month','quarter','year','occasion'];
+const CHECKLIST_LIMIT = 50, CHECKLIST_JOB_LIMIT = 80, CHECKLIST_RUNS_KEPT = 30;
+const _clId = v => typeof v==='string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+const _clStr = (v, n) => String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0, n);
+function checklistWhen(w){
+  const x = (w && typeof w==='object') ? w : {}, every = CHECKLIST_EVERY.includes(x.every) ? x.every : 'occasion';
+  const m = parseInt(x.month, 10);
+  return every==='year' ? {every, month: m>=0 && m<=11 ? m : 0} : {every};
+}
+function _clJob(j){
+  if(!j || typeof j!=='object' || !_clId(j.id)) return null;
+  const text = _clStr(j.text, 200); if(!text) return null;
+  const out = {id:j.id, text, note:String(j.note==null?'':j.note).trim().slice(0, 500)};
+  const l = j.link;
+  if(l && l.kind==='item' && _clId(l.id)) out.link = {kind:'item', id:l.id};
+  else if(l && l.kind==='room' && _clStr(l.name, 80)) out.link = {kind:'room', name:_clStr(l.name, 80)};
+  if(typeof j.src==='string' && /^https:\/\//.test(j.src) && j.orig===text){ out.src = j.src.slice(0, 500); out.orig = text; if(j.why) out.why = _clStr(j.why, 300); }
+  return out;
+}
+function sanitizeChecklists(raw, homeIds, map){
+  const known = Array.isArray(homeIds) ? new Set(homeIds) : null, seen = new Set(), out = [];
+  (Array.isArray(raw) ? raw : []).forEach(l=>{
+    if(!l || typeof l!=='object' || !_clId(l.id) || seen.has(l.id) || out.length>=CHECKLIST_LIMIT) return;
+    const name = _clStr(l.name, 80); if(!name) return;
+    seen.add(l.id);
+    const jseen = new Set(), jobs = (Array.isArray(l.jobs) ? l.jobs : []).map(_clJob).filter(j=>j && !jseen.has(j.id) && jseen.add(j.id)).slice(0, CHECKLIST_JOB_LIMIT);
+    let homes = (Array.isArray(l.homes) ? l.homes : []).map(h=>map && map[h] ? map[h] : h).filter(_clId);
+    homes = homes.filter((h,i)=>homes.indexOf(h)===i);
+    if(known && homes.length){ const ok = homes.filter(h=>known.has(h)); homes = ok.length ? ok : [MAIN_HOME]; }
+    const rec = {id:l.id, name, when:checklistWhen(l.when), homes, jobs, createdAt: typeof l.createdAt==='number' ? l.createdAt : 0};
+    if(typeof l.tpl==='string' && _clId(l.tpl)) rec.tpl = l.tpl;
+    if(l.sample===true) rec.sample = true;
+    out.push(rec);
+  });
+  return out;
+}
+function sanitizeChecklistTicks(raw){
+  const out = {}, r = (raw && typeof raw==='object' && !Array.isArray(raw)) ? raw : {};
+  Object.keys(r).filter(_clId).forEach(l=>{ const hs = r[l]; if(!hs || typeof hs!=='object') return;
+    Object.keys(hs).filter(_clId).forEach(h=>{ const ps = hs[h]; if(!ps || typeof ps!=='object') return;
+      Object.keys(ps).filter(p=>/^\d{4}(-\d{2}|-Q[1-4])?$/.test(p)).forEach(p=>{ const js = ps[p]; if(!js || typeof js!=='object') return;
+        Object.keys(js).filter(j=>_clId(j) && /^\d{4}-\d{2}-\d{2}$/.test(js[j])).forEach(j=>{
+          ((out[l] = out[l] || {})[h] = out[l][h] || {})[p] = Object.assign(out[l][h][p] || {}, {[j]:js[j]}); }); }); }); });
+  return _pruneClTicks(out);
+}
+function _pruneClTicks(t){
+  Object.keys(t).forEach(l=>Object.keys(t[l]).forEach(h=>{
+    const keep = Object.keys(t[l][h]).filter(p=>Object.keys(t[l][h][p]).length).sort().reverse().slice(0, 2), ps = {};
+    keep.forEach(p=>{ ps[p] = t[l][h][p]; }); t[l][h] = ps;
+  }));
+  return t;
+}
+function mergeChecklistTicks(mine, theirs, map){
+  const a = sanitizeChecklistTicks(mine), b = sanitizeChecklistTicks(theirs);
+  Object.keys(b).forEach(l=>Object.keys(b[l]).forEach(h0=>{ const h = (map && map[h0]) || h0;
+    Object.keys(b[l][h0]).forEach(p=>{ ((a[l] = a[l] || {})[h] = a[l][h] || {})[p] = Object.assign({}, b[l][h0][p], a[l][h][p] || {}); }); }));
+  return _pruneClTicks(a);
+}
+function sanitizeChecklistRuns(raw, map){
+  const seen = new Set(), dateOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'');
+  return (Array.isArray(raw) ? raw : []).filter(r=>r && _clId(r.id) && _clId(r.listId) && dateOk(r.started) && !seen.has(r.id) && seen.add(r.id)).map(r=>{
+    const ticks = {}; Object.keys(r.ticks && typeof r.ticks==='object' ? r.ticks : {}).forEach(j=>{ if(_clId(j) && dateOk(r.ticks[j])) ticks[j] = r.ticks[j]; });
+    const h = (map && map[r.homeId]) || r.homeId;
+    return {id:r.id, listId:r.listId, homeId:_clId(h) ? h : MAIN_HOME, started:r.started, finished:dateOk(r.finished) ? r.finished : '', ticks,
+      name:_clStr(r.name, 80), jobs:(Array.isArray(r.jobs) ? r.jobs : []).filter(j=>j && _clId(j.id)).map(j=>({id:j.id, text:_clStr(j.text, 200)})).slice(0, CHECKLIST_JOB_LIMIT)};
+  });
+}
+function _pruneRuns(runs){
+  const n = {};
+  return runs.slice().sort((a,b)=>(b.finished||'9999').localeCompare(a.finished||'9999') || b.started.localeCompare(a.started))
+    .filter(r=>!r.finished || (n[r.listId] = (n[r.listId]||0)+1) <= CHECKLIST_RUNS_KEPT)
+    .sort((a,b)=>a.started.localeCompare(b.started));
+}
+function mergeChecklistRuns(mine, theirs, map){
+  const a = sanitizeChecklistRuns(mine), b = sanitizeChecklistRuns(theirs, map), byId = new Map(a.map(r=>[r.id, r]));
+  b.forEach(r=>{ const m = byId.get(r.id);
+    if(!m) byId.set(r.id, r);
+    else byId.set(r.id, Object.assign({}, m, {ticks:Object.assign({}, r.ticks, m.ticks), finished:m.finished || r.finished})); });
+  return _pruneRuns(Array.from(byId.values()));
+}
+function mergeChecklists(mine, theirs){
+  const out = (mine||[]).map(l=>Object.assign({}, l)), byId = new Map(out.map(l=>[l.id, l]));
+  (theirs||[]).forEach(l=>{ const m = byId.get(l.id);
+    if(!m){ if(out.length < CHECKLIST_LIMIT){ out.push(l); byId.set(l.id, l); } return; }
+    const ids = new Set(m.jobs.map(j=>j.id));
+    m.jobs = m.jobs.concat(l.jobs.filter(j=>!ids.has(j.id))).slice(0, CHECKLIST_JOB_LIMIT); });
+  return out;
+}
+const RECORD_KINDS = ['in','out','check'];
+const _recPhoto = p => (p && typeof p==='object' && _clId(p.k)) ? {k:p.k, takenIso:/^\d{4}-\d{2}-\d{2}$/.test(p.takenIso||'') ? p.takenIso : '', addedIso:/^\d{4}-\d{2}-\d{2}$/.test(p.addedIso||'') ? p.addedIso : ''} : null;
+const _recRoom = r => ({name:_clStr(r && r.name, 60), note:String((r && r.note) || '').slice(0, 2000), photos:((r && r.photos) || []).map(_recPhoto).filter(Boolean).slice(0, 60),
+  extra:((r && r.extra) || []).filter(x=>x && /^\d{4}-\d{2}-\d{2}$/.test(x.dateIso||'')).map(x=>({dateIso:x.dateIso, text:String(x.text||'').slice(0, 2000), photos:(x.photos||[]).map(_recPhoto).filter(Boolean).slice(0, 20)}))});
+function recordPhotoKeys(rec){
+  if(!rec) return [];
+  return [].concat(...rec.rooms.map(x=>x.photos.map(p=>p.k).concat(...x.extra.map(e=>e.photos.map(p=>p.k)))), rec.meters.filter(m=>m.photo).map(m=>m.photo.k));
+}
+function sanitizeRecords(raw, map){
+  const seen = new Set(), d = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'');
+  return (Array.isArray(raw) ? raw : []).filter(r=>r && _clId(r.id) && d(r.started) && !seen.has(r.id) && seen.add(r.id)).slice(0, 100).map(r=>{
+    const h = (map && map[r.homeId]) || r.homeId;
+    const ticks = {}; Object.keys(r.ticks && typeof r.ticks==='object' ? r.ticks : {}).forEach(k=>{ if(_clId(k) && d(r.ticks[k])) ticks[k] = r.ticks[k]; });
+    return {id:r.id, kind:RECORD_KINDS.includes(r.kind) ? r.kind : 'in', homeId:_clId(h) ? h : MAIN_HOME, started:r.started, sealedIso:d(r.sealedIso) ? r.sealedIso : '',
+      pairOf:_clId(r.pairOf) ? r.pairOf : '', rooms:(Array.isArray(r.rooms) ? r.rooms : []).map(_recRoom).filter(x=>x.name).slice(0, 40),
+      meters:(Array.isArray(r.meters) ? r.meters : []).filter(m=>m && _clStr(m.name, 40)).slice(0, 10).map(m=>{ const o = {name:_clStr(m.name, 40), reading:_clStr(m.reading, 40)}; const p = _recPhoto(m.photo); if(p) o.photo = p; return o; }),
+      keys:_clStr(r.keys, 200), ticks};
+  });
+}
+function mergeRecords(mine, theirs){
+  const have = new Set((mine||[]).map(r=>r.id));
+  return (mine||[]).concat((theirs||[]).filter(r=>!have.has(r.id))).slice(0, 100);
+}
+function importRecordPhotos(records, photos, makeId){
+  const isImg = v => typeof v==='string' && isImageDataUrl(v), newPhotos = {};
+  const move = p => { if(!p || !isImg((photos||{})[p.k])) return null; const k = makeId(); newPhotos[k] = photos[p.k]; return Object.assign({}, p, {k}); };
+  const out = (records||[]).map(r=>Object.assign({}, r, {
+    rooms:r.rooms.map(x=>Object.assign({}, x, {photos:x.photos.map(move).filter(Boolean), extra:x.extra.map(e=>Object.assign({}, e, {photos:e.photos.map(move).filter(Boolean)}))})),
+    meters:r.meters.map(m=>{ const o = Object.assign({}, m); delete o.photo; const p = m.photo ? move(m.photo) : null; if(p) o.photo = p; return o; })}));
+  return {records:out, photos:newPhotos};
+}
+const PROBLEM_LIMIT = 300;
+const PROBLEM_HOW = [['email','By email'],['phone','By phone'],['text','By text message'],['letter','By letter'],['person','In person'],['online','Through an app or website']];
+const _pDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'') && !isNaN(parse(s));
+function problemPhotoKeys(p){ return p ? (p.photos||[]).map(x=>x.k).concat(...(p.updates||[]).map(u=>(u.photos||[]).map(x=>x.k))) : []; }
+function sanitizeProblems(raw, map){
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).filter(p=>p && _clId(p.id) && _clStr(p.title, 120) && _pDay(p.noticedIso) && !seen.has(p.id) && seen.add(p.id)).slice(0, PROBLEM_LIMIT).map(p=>{
+    const h = (map && map[p.homeId]) || p.homeId;
+    return {id:p.id, homeId:_clId(h) ? h : MAIN_HOME, title:_clStr(p.title, 120), room:_clStr(p.room, 60), noticedIso:p.noticedIso, note:String(p.note||'').slice(0, 2000),
+      photos:(Array.isArray(p.photos) ? p.photos : []).map(_recPhoto).filter(Boolean).slice(0, 30),
+      told:(Array.isArray(p.told) ? p.told : []).filter(t=>t && _pDay(t.dateIso) && _clStr(t.who, 80)).slice(0, 50)
+        .map(t=>({dateIso:t.dateIso, who:_clStr(t.who, 80), how:PROBLEM_HOW.some(x=>x[0]===t.how) ? t.how : '', note:_clStr(t.note, 500)})),
+      updates:(Array.isArray(p.updates) ? p.updates : []).filter(u=>u && _pDay(u.dateIso)).slice(0, 100).map(u=>{
+        const o = {dateIso:u.dateIso, text:String(u.text||'').slice(0, 2000), photos:(Array.isArray(u.photos) ? u.photos : []).map(_recPhoto).filter(Boolean).slice(0, 20)};
+        if(_pDay(u.reopenedFrom)) o.reopenedFrom = u.reopenedFrom; return o; }),
+      fixedIso:_pDay(p.fixedIso) ? p.fixedIso : '', fixedNote:_clStr(p.fixedNote, 500), createdAt:Number(p.createdAt)||0};
+  });
+}
+function mergeProblems(have, incoming){ const ids = new Set((have||[]).map(p=>p.id)); return (have||[]).concat((incoming||[]).filter(p=>!ids.has(p.id))).slice(0, PROBLEM_LIMIT); }
+function importProblemPhotos(problems, photos, makeId){
+  const isImg = v => typeof v==='string' && isImageDataUrl(v), newPhotos = {};
+  const move = p => { if(!p || !isImg((photos||{})[p.k])) return null; const k = makeId(); newPhotos[k] = photos[p.k]; return Object.assign({}, p, {k}); };
+  return {problems:(problems||[]).map(p=>Object.assign({}, p, {photos:p.photos.map(move).filter(Boolean), updates:p.updates.map(u=>Object.assign({}, u, {photos:u.photos.map(move).filter(Boolean)}))})), photos:newPhotos};
+}
+const GUIDE_SPOT_KEYS = ['water','power','gas'], GUIDE_TEXT_KEYS = ['heating','bins','kept','notes'];
+function sanitizeGuide(g){
+  const x = g && typeof g==='object' && !Array.isArray(g) ? g : {}, sp = x.spots && typeof x.spots==='object' ? x.spots : {}, tx = x.texts && typeof x.texts==='object' ? x.texts : {};
+  const spots = {}, texts = {};
+  GUIDE_SPOT_KEYS.forEach(k=>{ const s = sp[k] || {}, o = {where:_clStr(s.where, 200)}, p = _recPhoto(s.photo); if(p) o.photo = p; spots[k] = o; });
+  GUIDE_TEXT_KEYS.forEach(k=>{ texts[k] = String(tx[k]==null ? '' : tx[k]).trim().slice(0, 1000); });
+  return {spots, texts, contacts:(Array.isArray(x.contacts) ? x.contacts : []).filter(_clId).slice(0, 30), items:x.items!==false, sizes:x.sizes!==false,
+    updated:/^\d{4}-\d{2}-\d{2}$/.test(x.updated||'') ? x.updated : ''};
+}
+function sanitizeGuides(raw, map){
+  const out = {}; if(!raw || typeof raw!=='object' || Array.isArray(raw)) return out;
+  Object.keys(raw).forEach(id=>{ const to = (map && map[id]) || id; if(_clId(to) && !out[to]) out[to] = sanitizeGuide(raw[id]); });
+  return out;
+}
+function guidePhotoKeys(g){ const o = sanitizeGuide(g); return GUIDE_SPOT_KEYS.map(k=>o.spots[k].photo && o.spots[k].photo.k).filter(Boolean); }
+function guideFilled(g){
+  const o = sanitizeGuide(g);
+  return GUIDE_SPOT_KEYS.filter(k=>o.spots[k].where || o.spots[k].photo).length + GUIDE_TEXT_KEYS.filter(k=>o.texts[k]).length;
+}
+function importGuidePhotos(guides, photos, makeId){
+  const isImg = v => typeof v==='string' && isImageDataUrl(v), newPhotos = {}, out = {};
+  Object.keys(guides||{}).forEach(id=>{ const g = sanitizeGuide(guides[id]);
+    GUIDE_SPOT_KEYS.forEach(k=>{ const p = g.spots[k].photo; if(!p) return; if(isImg((photos||{})[p.k])){ const nk = makeId(); newPhotos[nk] = photos[p.k]; g.spots[k].photo = Object.assign({}, p, {k:nk}); } else delete g.spots[k].photo; });
+    out[id] = g; });
+  return {guides:out, photos:newPhotos};
+}
+const VISIT_LIMIT = 300;
+const _vDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'') && !isNaN(parse(s));
+function sanitizeVisits(raw, map, ids){
+  const seen = new Set(), to = (m, k) => (m && m[k]) || k;
+  return (Array.isArray(raw) ? raw : []).filter(v=>v && _clId(v.id) && _vDay(v.created) && !seen.has(v.id) && seen.add(v.id)).slice(-VISIT_LIMIT).map(v=>{
+    const picked = [...new Set((Array.isArray(v.picked) ? v.picked : []).filter(k=>typeof k==='string' && /^[mwp]:[A-Za-z0-9_-]{1,40}$/.test(k))
+      .map(k=>!ids || k[0]==='p' ? k : (ids[k.slice(2)] ? k.slice(0,2)+ids[k.slice(2)] : null)).filter(Boolean))];
+    const contactId = to(ids, v.contactId);
+    const o = {id:v.id, contactId:_clId(contactId) ? contactId : '', contactName:_clStr(v.contactName, 80), created:v.created, picked,
+      homes:[...new Set((Array.isArray(v.homes) ? v.homes : []).map(h=>to(map, h)).filter(_clId))], state:v.state==='done' ? 'done' : 'planned'};
+    if(_vDay(v.askedIso)){ o.askedIso = v.askedIso; o.askedHow = PROBLEM_HOW.some(h=>h[0]===v.askedHow) ? v.askedHow : ''; }
+    if(_vDay(v.bookedFor)) o.bookedFor = v.bookedFor;
+    if(o.state==='done') o.doneAt = _vDay(v.doneAt) ? v.doneAt : v.created;
+    if(!ids && _clId(v.receiptId)) o.receiptId = v.receiptId;
+    return o;
+  });
+}
+function mergeVisits(have, incoming){ const ids = new Set((have||[]).map(v=>v.id)); return (have||[]).concat((incoming||[]).filter(v=>!ids.has(v.id))).slice(-VISIT_LIMIT); }
+const TURNOVER_LIMIT = 100;
+function sanitizeTurnovers(raw, map){
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).filter(t=>t && _clId(t.id) && _vDay(t.started) && !seen.has(t.id) && seen.add(t.id)).slice(-TURNOVER_LIMIT).map(t=>{
+    const h = (map && map[t.homeId]) || t.homeId;
+    return {id:t.id, homeId:_clId(h) ? h : MAIN_HOME, started:t.started, readyIso:_vDay(t.readyIso) && t.readyIso>=t.started ? t.readyIso : '', note:String(t.note||'').slice(0, 2000)};
+  });
+}
+function mergeTurnovers(have, incoming){ const ids = new Set((have||[]).map(t=>t.id)); return (have||[]).concat((incoming||[]).filter(t=>!ids.has(t.id))).slice(-TURNOVER_LIMIT); }
 const SCHEMA_VERSION = 1;
 function validateImport(d){
   if(!d || typeof d!=='object' || Array.isArray(d)) return {ok:false, error:'That file is not a '+APP_NAME+' backup.'};
@@ -882,6 +1078,38 @@ function packHtml(pack, images, appName, dateIso){
 }
 const COST_LABEL_MAX = 40;
 const cleanCostLabel = v => String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0, COST_LABEL_MAX);
+const _isoDay = s => { if(!/^\d{4}-\d{2}-\d{2}$/.test(s||'')) return false; const d = new Date(s+'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0,10)===s; };
+const BILL_EVERY = [[1,'Every month'],[3,'Every 3 months'],[6,'Every 6 months'],[12,'Every year']];
+const BILL_LIMIT = 100, BILL_KEEP = 60, BILL_BACK = 24;
+function billRecord(f, existing, nowMs, makeId){
+  const g = k => String((f||{})[k]==null ? '' : f[k]).trim();
+  const title = g('title').slice(0,120);
+  if(!title) return {error:'Say what the bill is, for example "Cleaner" or "Building insurance".'};
+  const every = parseInt(g('every'),10);
+  if(!BILL_EVERY.some(x=>x[0]===every)) return {error:'Say how often it comes round.'};
+  const start = g('start');
+  if(!_isoDay(start)) return {error:'Give the date it comes round on (the next one, or the last one paid).'};
+  const n = parseFloat(g('amount').replace(/[^0-9.]/g,'')), old = existing || {};
+  const homeId = /^[A-Za-z0-9_-]{1,40}$/.test(g('homeId')) ? g('homeId') : (old.homeId || MAIN_HOME);
+  return {record:{ id:old.id || (makeId ? makeId() : uid()), title, label:cleanCostLabel(g('label')),
+    type:RECEIPT_TYPES.some(t=>t[0]===g('type')) ? g('type') : 'other', amount:isNaN(n) ? null : Math.round(n*100)/100,
+    currency:safeCurrency(g('currency')) || safeCurrency(old.currency), store:g('store').slice(0,120), every, start, homeId,
+    added:Array.isArray(old.added) ? old.added : [], skipped:Array.isArray(old.skipped) ? old.skipped : [], createdAt:old.createdAt || nowMs || Date.now() }};
+}
+function sanitizeBills(raw, map){
+  const seen = new Set(), dates = v => (Array.isArray(v) ? v : []).filter(_isoDay).sort().slice(-BILL_KEEP);
+  return (Array.isArray(raw) ? raw : []).filter(b=>b && typeof b==='object').map(b=>{
+    const h = (map && map[b.homeId||MAIN_HOME]) || b.homeId || MAIN_HOME;
+    const res = billRecord({title:b.title, label:b.label, type:b.type, amount:b.amount==null ? '' : String(b.amount), currency:b.currency, store:b.store,
+      every:b.every, start:b.start, homeId:h}, null, typeof b.createdAt==='number' ? b.createdAt : 0);
+    if(!res.record) return null;
+    const r = res.record; if(typeof b.id==='string' && /^[A-Za-z0-9_-]{1,40}$/.test(b.id)) r.id = b.id;
+    if(seen.has(r.id)) return null; seen.add(r.id);
+    r.added = dates(b.added); r.skipped = dates(b.skipped);
+    return r;
+  }).filter(Boolean).slice(0, BILL_LIMIT);
+}
+function mergeBills(have, incoming){ const ids = new Set((have||[]).map(b=>b.id)); return (have||[]).concat((incoming||[]).filter(b=>!ids.has(b.id))).slice(0, BILL_LIMIT); }
 function isContentsItem(w){ return !!(w && w.contents); }
 function contentsItem(f, region, nowMs){
   const g = k => String((f||{})[k]==null ? '' : f[k]).trim();
@@ -972,6 +1200,48 @@ function dueItems(opts){
   return {rows, counts};
 }
 const MAIN_HOME = 'main';
+const HOME_LIMIT = 10;
+const HOMES_FREE_LINE = 'More than one home is free while FrogCog is new. If that ever changes, the homes you’ve already added stay free.';
+const HOME_KINDS = ['main','renting','second','family','rented','other'];
+function homeKindLabel(kind, region){
+  switch(kind){
+    case 'main': return 'I own it and live here';
+    case 'renting': return 'I rent it';
+    case 'second': return region==='GB' ? 'Holiday home' : 'Vacation home';
+    case 'family': return 'Family member’s home';
+    case 'rented': return 'I rent it out';
+    default: return 'Other';
+  }
+}
+const _homeStr = (v, n) => String(v==null?'':v).trim().slice(0, n);
+function homeList(stored, profile){
+  const p = profile || {}, list = Array.isArray(stored) ? stored : [];
+  const m = list.find(h=>h && h.id===MAIN_HOME) || {};
+  const main = { id:MAIN_HOME, name:_homeStr(m.name,60) || 'My home', kind:HOME_KINDS.includes(m.kind)?m.kind:'main', kindKnown:m.kindAsked===true && HOME_KINDS.includes(m.kind),
+    address:_homeStr(p.address,200), city:_homeStr(p.city,120), state:_homeStr(p.state,60), zip:_homeStr(p.zip,20), notes:_homeStr(m.notes,2000) };
+  const seen = new Set([MAIN_HOME]);
+  const others = list.filter(h=>h && typeof h==='object' && typeof h.id==='string' && /^[A-Za-z0-9_-]{1,40}$/.test(h.id) && !seen.has(h.id) && seen.add(h.id))
+    .slice(0, HOME_LIMIT-1).map(h=>({ id:h.id, name:_homeStr(h.name,60) || 'Home', kind:HOME_KINDS.includes(h.kind)&&h.kind!=='main'?h.kind:'other', kindKnown:true,
+      address:_homeStr(h.address,200), city:_homeStr(h.city,120), state:_homeStr(h.state,60), zip:_homeStr(h.zip,20), notes:_homeStr(h.notes,2000), createdAt:h.createdAt||0 }));
+  return [main].concat(others);
+}
+function homeRecord(f, existing, homes, newId){
+  const g = (k, n) => _homeStr((f||{})[k], n);
+  const name = g('name', 60);
+  if(!name) return {error:'Give the home a name, for example "Lake house" or "Mum’s".'};
+  const list = homes || [], id = existing ? existing.id : newId;
+  if(!existing && list.length >= HOME_LIMIT) return {error:'FrogCog keeps up to '+HOME_LIMIT+' homes.'};
+  if(list.some(h=>h.id!==id && h.name.toLowerCase()===name.toLowerCase())) return {error:'You already have a home called “'+name+'”.'};
+  const k = g('kind', 20);
+  const kind = id===MAIN_HOME ? (HOME_KINDS.includes(k)?k:'main') : (HOME_KINDS.includes(k)&&k!=='main'?k:'other');
+  return {record:{ id, name, kind, kindAsked:true, address:g('address',200), city:g('city',120), state:g('state',60), zip:g('zip',20), notes:g('notes',2000),
+    createdAt:(existing&&existing.createdAt)||Date.now() }};
+}
+function storeHome(stored, rec){
+  const list = (Array.isArray(stored)?stored:[]).filter(h=>h && h.id!==rec.id);
+  if(rec.id===MAIN_HOME){ const m={id:MAIN_HOME, name:rec.name, kind:rec.kind, notes:rec.notes}; if(rec.kindAsked) m.kindAsked=true; return [m].concat(list); }
+  return list.concat([rec]);
+}
 function homeIndex(warranties, maintenance, homes){
   return { items:Object.fromEntries((warranties||[]).filter(Boolean).map(w=>[w.id,w])),
     maint:Object.fromEntries((maintenance||[]).filter(Boolean).map(m=>[m.id,m])),
@@ -985,6 +1255,52 @@ function homeIdOf(rec, ctx){
   return ok(rec.homeId) ? rec.homeId : MAIN_HOME;
 }
 function inHome(list, homeId, ctx){ return homeId ? (list||[]).filter(r=>homeIdOf(r, ctx)===homeId) : (list||[]).slice(); }
+function setHome(rec, homeId){ const r = Object.assign({}, rec); if(!homeId || homeId===MAIN_HOME) delete r.homeId; else r.homeId = homeId; return r; }
+function homeContents(homeId, o){
+  const ctx = homeIndex(o.warranties, o.maintenance, o.homes);
+  const rs = (o.receipts||[]).filter(r=>Array.isArray(r.split)&&r.split.length ? r.split.some(s=>s.homeId===homeId) : homeIdOf(r, ctx)===homeId);
+  return { items:inHome(o.warranties, homeId, ctx).length, reminders:inHome(o.maintenance, homeId, ctx).length, receipts:rs.length };
+}
+function moveHomeRecords(fromId, toId, o){
+  const own = r => r && r.homeId===fromId;
+  const split = r => {
+    if(!Array.isArray(r.split) || !r.split.some(s=>s.homeId===fromId)) return r;
+    const by = {}; r.split.forEach(s=>{ const h = s.homeId===fromId ? toId : s.homeId; by[h] = Math.round(((by[h]||0)+s.amount)*100)/100; });
+    const next = Object.keys(by).map(h=>({homeId:h, amount:by[h]}));
+    const out = setHome(r, next.length>1 ? r.homeId : next[0].homeId);
+    if(next.length>1) out.split = next; else delete out.split;
+    return out;
+  };
+  return { warranties:(o.warranties||[]).map(w=>own(w)?setHome(w, toId):w),
+    maintenance:(o.maintenance||[]).map(m=>own(m)?setHome(m, toId):m),
+    receipts:(o.receipts||[]).map(r=>split(own(r)?setHome(r, toId):r)) };
+}
+function mapImportedHomes(list, existing, firstTo, makeId){
+  const here = (existing||[]).slice(), add = [], map = {};
+  map[MAIN_HOME] = here.some(h=>h.id===firstTo) ? firstTo : MAIN_HOME;
+  homeList(list, {}).slice(1).forEach(h=>{
+    const same = here.find(x=>x.name.toLowerCase()===h.name.toLowerCase());
+    if(same){ map[h.id] = same.id; return; }
+    if(here.length >= HOME_LIMIT){ map[h.id] = map[MAIN_HOME]; return; }
+    const rec = Object.assign({}, h, {id:makeId()});
+    here.push(rec); add.push(rec); map[h.id] = rec.id;
+  });
+  return {add, map};
+}
+function importedHome(rec, map){
+  const to = id => map[id||MAIN_HOME] || map[MAIN_HOME] || MAIN_HOME;
+  const out = setHome(rec, to(rec.homeId));
+  if(Array.isArray(rec.split) && rec.split.length){
+    const by = {}; rec.split.forEach(s=>{ if(!s || typeof s.amount!=='number') return; const h = to(s.homeId); by[h] = Math.round(((by[h]||0)+s.amount)*100)/100; });
+    const next = Object.keys(by).map(h=>({homeId:h, amount:by[h]}));
+    if(next.length>1) out.split = next; else delete out.split;
+  }
+  return out;
+}
+function homeExtrasFor(extras, homeId){
+  const e = (extras && typeof extras==='object' && extras[homeId]) || {};
+  return { plan:e.plan||null, roomPhotos:(e.roomPhotos&&typeof e.roomPhotos==='object'&&!Array.isArray(e.roomPhotos))?e.roomPhotos:{}, seasonal:e.seasonal||null };
+}
 
 export {
   APP_NAME,
@@ -1087,6 +1403,50 @@ export {
   SEASON_EMOJI,
   nextSeasonStart,
   seasonEvents,
+  CHECKLIST_EVERY,
+  CHECKLIST_LIMIT,
+  CHECKLIST_JOB_LIMIT,
+  CHECKLIST_RUNS_KEPT,
+  _clId,
+  _clStr,
+  checklistWhen,
+  _clJob,
+  sanitizeChecklists,
+  sanitizeChecklistTicks,
+  _pruneClTicks,
+  mergeChecklistTicks,
+  sanitizeChecklistRuns,
+  _pruneRuns,
+  mergeChecklistRuns,
+  mergeChecklists,
+  RECORD_KINDS,
+  _recPhoto,
+  _recRoom,
+  recordPhotoKeys,
+  sanitizeRecords,
+  mergeRecords,
+  importRecordPhotos,
+  PROBLEM_LIMIT,
+  PROBLEM_HOW,
+  _pDay,
+  problemPhotoKeys,
+  sanitizeProblems,
+  mergeProblems,
+  importProblemPhotos,
+  GUIDE_SPOT_KEYS,
+  GUIDE_TEXT_KEYS,
+  sanitizeGuide,
+  sanitizeGuides,
+  guidePhotoKeys,
+  guideFilled,
+  importGuidePhotos,
+  VISIT_LIMIT,
+  _vDay,
+  sanitizeVisits,
+  mergeVisits,
+  TURNOVER_LIMIT,
+  sanitizeTurnovers,
+  mergeTurnovers,
   SCHEMA_VERSION,
   validateImport,
   MANUAL_MAX_BYTES,
@@ -1126,6 +1486,14 @@ export {
   packHtml,
   COST_LABEL_MAX,
   cleanCostLabel,
+  _isoDay,
+  BILL_EVERY,
+  BILL_LIMIT,
+  BILL_KEEP,
+  BILL_BACK,
+  billRecord,
+  sanitizeBills,
+  mergeBills,
   isContentsItem,
   contentsItem,
   regStatusOf,
@@ -1134,7 +1502,21 @@ export {
   moneyByCurrency,
   dueItems,
   MAIN_HOME,
+  HOME_LIMIT,
+  HOMES_FREE_LINE,
+  HOME_KINDS,
+  homeKindLabel,
+  _homeStr,
+  homeList,
+  homeRecord,
+  storeHome,
   homeIndex,
   homeIdOf,
   inHome,
+  setHome,
+  homeContents,
+  moveHomeRecords,
+  mapImportedHomes,
+  importedHome,
+  homeExtrasFor,
 };

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { obj, text, pick } from './schema.mjs';
-import { COUNTRIES, readSettings, writeSettings, defaultFolder, settingsPath, load, told } from './folder.mjs';
+import { COUNTRIES, readSettings, writeSettings, defaultFolder, settingsPath, load, told, homesOf, currentHome } from './folder.mjs';
 
 export const NOTICE = [
   'Three things to know before you start.',
@@ -56,9 +56,10 @@ export const setupTools = [
       if (!s.folder || !s.noticeRead) return { text: 'The FrogCog binder is not set up on this computer yet. Run the set-up (/frogcog:set-up).', data: { set_up: false, proposed_folder: s.folder || defaultFolder() } };
       const dir = path.resolve(s.folder), country = COUNTRIES.includes(s.country) ? s.country : 'US';
       const b = load(dir, country);
-      const counts = { items: b.warranties.length, upkeep_jobs: b.maintenance.length, contacts: b.contacts.length, receipts: b.receipts.length, removed: b.binder.removed.length };
-      return { text: 'Folder: ' + dir + '\nCountry: ' + COUNTRY_NAME[country] + '\nItems: ' + counts.items + ', upkeep jobs: ' + counts.upkeep_jobs + ', contacts: ' + counts.contacts + ', receipts: ' + counts.receipts + '.',
-        data: { set_up: true, folder: dir, country, ...counts, lookups_answers: 'signed only', settings_file: settingsPath() } };
+      const hs = homesOf(b), cur = currentHome(b);
+      const counts = { homes: hs.length, items: b.warranties.length, upkeep_jobs: b.maintenance.length, contacts: b.contacts.length, receipts: b.receipts.length, removed: b.binder.removed.length };
+      return { text: 'Folder: ' + dir + '\nCountry: ' + COUNTRY_NAME[country] + (hs.length > 1 ? '\nHomes: ' + hs.length + ' (current: ' + cur.name + '). The counts below are for every home.' : '') + '\nItems: ' + counts.items + ', upkeep jobs: ' + counts.upkeep_jobs + ', contacts: ' + counts.contacts + ', receipts: ' + counts.receipts + '.',
+        data: { set_up: true, folder: dir, country, current_home: hs.length > 1 ? cur.name : null, ...counts, lookups_answers: 'signed only', settings_file: settingsPath() } };
     },
   },
 ];

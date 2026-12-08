@@ -7,8 +7,9 @@ import { receiptTools } from './tools-receipts.mjs';
 import { careTools } from './tools-care.mjs';
 import { recallTools } from './tools-recalls.mjs';
 import { roomTools } from './tools-rooms.mjs';
+import { homeTools } from './tools-homes.mjs';
 
-export const TOOLS = [...setupTools, ...itemTools, ...backupTools, ...fileTools, ...receiptTools, ...careTools, ...recallTools, ...roomTools];
+export const TOOLS = [...setupTools, ...itemTools, ...backupTools, ...fileTools, ...receiptTools, ...careTools, ...recallTools, ...roomTools, ...homeTools];
 
 /* Facts about these tools only. Nothing here steers what the AI tool does elsewhere. */
 export const INSTRUCTIONS = [

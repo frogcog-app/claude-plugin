@@ -8,8 +8,9 @@
  * { text, data } or throws an Error whose message is for the person.
  */
 import { check } from './schema.mjs';
+import { takeLastHome } from './folder.mjs';
 
-export const SERVER = { name: 'FrogCog binder', version: '0.1.17' };
+export const SERVER = { name: 'FrogCog binder', version: '0.2.0' };
 
 export function describe(tool){
   return {
@@ -24,7 +25,11 @@ export async function callTool(tools, name, args){
   const bad = check(tool.input, args || {});
   if (bad) return { content: [{ type: 'text', text: 'Not done: ' + bad + '. Nothing was changed.' }], isError: true };
   try {
+    takeLastHome();
     const r = await tool.run(args || {});
+    // With more than one home, every answer says which home it was about, so a record is never read as another home's.
+    const home = takeLastHome();
+    if (home) { r.text = 'Home: ' + home.name + '\n' + r.text; r.data = Object.assign({ home: { id: home.id, name: home.name } }, r.data || {}); }
     // The binder's own words go in the data too, as `message`. Some AI tools hand the model only the data and not
     // the sentence (seen in Claude's Code tab, 2026-11-20), and the words are where the binder says what it saved,
     // where a date comes from and what it could not do.

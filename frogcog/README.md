@@ -38,6 +38,7 @@ example `/set-up` for `/frogcog:set-up`. Both work.
 | `attach`, `receipts`, `manual` | Keep photos, receipts and manuals. |
 | `register`, `upkeep`, `seasonal`, `repair`, `contacts`, `protect`, `recalls`, `profile` | Registration, upkeep jobs, the season's checklist, repairs, your repair people, protection plans, possible safety recalls, your details. |
 | `rooms`, `contents-list` | Rooms, and a contents list for insurance. |
+| `homes` | More than one home (up to 10): a holiday home, one you rent out, a family member's. Pick the home you are working in; each answer says which home it is about. A backup from the app brings its homes, and keeps the app's other home records for when you open it there. |
 | `ask` | Ask about a product with no binder at all. This one works everywhere, a phone included. |
 
 ## What it needs

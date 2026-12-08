@@ -392,7 +392,7 @@ export const itemTools = [
     description: 'Writes one calendar file (.ics) into the binder folder holding every date: warranties ending, protection plans ending, return windows, registration deadlines, upkeep jobs and the four seasons. The person opens the file to add the dates to their own calendar; that is the reminder that arrives with everything closed.',
     input: obj({}),
     async run(){
-      const { b, dir } = read();
+      const { b, dir } = read({ allHomes: true });
       const events = calendarEvents(b);
       if (!events.length) return { text: 'There is no date in the binder to put in a calendar yet. No file was written.', data: { events: 0 } };
       const file = path.join(dir, app.exportFilename('reminders'));
