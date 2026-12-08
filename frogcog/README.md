@@ -85,7 +85,7 @@ anywhere else.
 answers questions about products: how long a maker's warranty is, how often a kind of device needs upkeep, the
 season's jobs, protection plan providers and their public ratings. Claude asks it with a brand, a kind of device, a
 country or a month, each picked from a fixed list. It has no way to be sent a date, a model, a serial number, a
-name or a receipt, and it keeps nothing.
+name or a receipt. It keeps only a tally of which questions were asked, never who asked them.
 
 **The answers are signed.** FrogCog lookups signs each answer about a maker's warranty or an upkeep job. The
 program on your computer checks that signature against a public key in `lib/proof.mjs` before it works out a date,
