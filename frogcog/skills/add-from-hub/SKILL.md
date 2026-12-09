@@ -1,7 +1,7 @@
 ---
 name: add-from-hub
 description: Add the appliances a smart home hub such as Home Assistant knows about to the FrogCog binder in one go, with their maker, model, serial number and room, and their upkeep; or bring the binder up to date with the hub later. Use when someone says "add everything in my Home Assistant to FrogCog", "update FrogCog from my hub", or wants their hub's devices recorded.
-argument-hint: [which hub] [which rooms or devices]
+argument-hint: "[which hub] [which rooms or devices]"
 ---
 # Add the appliances from a smart home hub
 

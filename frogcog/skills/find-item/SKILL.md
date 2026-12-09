@@ -1,7 +1,7 @@
 ---
 name: find-item
-description: Find and list the items in the FrogCog binder: by name, brand, room, category or warranty status, with counts and the value still under warranty. Use when someone asks what they have, what is in a room, what is still under warranty, or wants to see one item.
-argument-hint: [words] [room] [status]
+description: "Find and list the items in the FrogCog binder: by name, brand, room, category or warranty status, with counts and the value still under warranty. Use when someone asks what they have, what is in a room, what is still under warranty, or wants to see one item."
+argument-hint: "[words] [room] [status]"
 ---
 # Find and list items
 

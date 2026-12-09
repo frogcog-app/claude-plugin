@@ -1,7 +1,7 @@
 ---
 name: rooms
-description: See the FrogCog binder by room: what is in each room, the value still under warranty there, and photos of the room. Use when someone asks what is in a room, wants to rename a room, move an item, or keep a photo of a room.
-argument-hint: [room]
+description: "See the FrogCog binder by room: what is in each room, the value still under warranty there, and photos of the room. Use when someone asks what is in a room, wants to rename a room, move an item, or keep a photo of a room."
+argument-hint: "[room]"
 ---
 # Rooms
 

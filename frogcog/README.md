@@ -47,6 +47,15 @@ example `/set-up` for `/frogcog:set-up`. Both work.
   that Claude starts on that computer, and your records stay there.
 - **Node** (version 18 or later) installed on that computer: https://nodejs.org. The binder is a Node program.
 
+## Install it
+
+In Claude Code, one line:
+
+    /plugin install frogcog --marketplace frogcog-app/claude-plugin
+
+In the Claude desktop app, open Plugins, choose Add marketplace, and give it `frogcog-app/claude-plugin`. The steps
+are also at https://frogcog.com/ai/.
+
 On a phone or in a browser, the skills always answer questions about products. They reach your binder only when
 that chat can reach your computer and the computer is on. When it cannot, they say so and save nothing.
 

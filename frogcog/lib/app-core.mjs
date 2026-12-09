@@ -29,7 +29,7 @@ const telHref = phone => {
   return digits ? 'tel:'+plus+digits : '';
 };
 function upkeepReminder(item, preset, todayIso, id, firstDue){
-  return { id, title:preset.title, product:[item.name, item.location].filter(Boolean).join(' · '), spec:preset.spec || '', type:preset.key,
+  return { id, title:preset.title, product:[item.name, item.location].filter(Boolean).join(' \u00b7 '), spec:preset.spec || '', type:preset.key,
     interval:preset.interval, lastDone:'', nextDue:firstDue || iso(addMonths(parse(todayIso || iso(today0())), preset.interval)), itemId:item.id };
 }
 const US_STATES = {AL:'alabama',AK:'alaska',AZ:'arizona',AR:'arkansas',CA:'california',CO:'colorado',CT:'connecticut',DE:'delaware',
@@ -61,8 +61,8 @@ function consumableQuery(m, presets, item){
   const p=(presets||[]).find(x=>x.key===(m&&m.type));
   let q=(p&&p.buy)||'';
   if(!q) return '';
-  const size=(m.spec||'').match(/\b\d{1,2}\s*[x×]\s*\d{1,2}(\s*[x×]\s*\d{1,2})?\b/);
-  if(size && /filter/i.test(q)) q+=' '+size[0].replace(/×/g,'x').replace(/\s+/g,'');
+  const size=(m.spec||'').match(/\b\d{1,2}\s*[x\u00d7]\s*\d{1,2}(\s*[x\u00d7]\s*\d{1,2})?\b/);
+  if(size && /filter/i.test(q)) q+=' '+size[0].replace(/\u00d7/g,'x').replace(/\s+/g,'');
   else if(p.byModel && item){
     const man=String(item.manufacturer||'').replace(/[\s,]+(GmbH|AG|Ltd\.?|Limited|Inc\.?|LLC|Corp\.?|Corporation|plc|S\.?p\.?A\.?|B\.?V\.?)$/i,'').trim();
     const mod=String(item.model||'').trim().replace(/\s*\/\s*\d{1,3}$/,'');
@@ -138,22 +138,22 @@ function daysWord(days){
 }
 function commissionNote(hasDeals){
   return (hasDeals
-    ? 'We may earn a commission if you buy through these links — it never changes your price.'
-    : 'No affiliate deals are signed yet, so these links don’t earn us a commission — you’re going straight to the provider’s own site.')
-    + ' We supply the data and you choose: a listing isn’t a recommendation, and this isn’t every provider. Ratings are the providers’ own public scores; check them before buying.';
+    ? 'We may earn a commission if you buy through these links \u2014 it never changes your price.'
+    : 'No affiliate deals are signed yet, so these links don\u2019t earn us a commission \u2014 you\u2019re going straight to the provider\u2019s own site.')
+    + ' We supply the data and you choose: a listing isn\u2019t a recommendation, and this isn\u2019t every provider. Ratings are the providers\u2019 own public scores; check them before buying.';
 }
 function planStatus(w){
   const c = w.plan;
-  if(c && c.state==='purchased' && !planInForce(w)) return {key:'ended', label:'Protection plan ended'+(c.provider?(' · '+c.provider):''), cls:'creg need'};
-  if(c && c.state==='purchased') return {key:'purchased', label:'🛡️ Protected'+(c.provider?(' · '+c.provider):''), cls:'creg done'};
-  if(c && c.state==='referred')  return {key:'referred',  label:'Protection plan started — confirm if bought', cls:'creg need'};
-  return {key:'need', label:'Compare protection plans →', cls:'creg'};
+  if(c && c.state==='purchased' && !planInForce(w)) return {key:'ended', label:'Protection plan ended'+(c.provider?(' \u00b7 '+c.provider):''), cls:'creg need'};
+  if(c && c.state==='purchased') return {key:'purchased', label:'\ud83d\udee1\ufe0f Protected'+(c.provider?(' \u00b7 '+c.provider):''), cls:'creg done'};
+  if(c && c.state==='referred')  return {key:'referred',  label:'Protection plan started \u2014 confirm if bought', cls:'creg need'};
+  return {key:'need', label:'Compare protection plans \u2192', cls:'creg'};
 }
 function homePlanStatus(homePlan){
   const c = homePlan;
-  if(c && c.state==='purchased' && !planInForce({plan:c})) return {key:'ended', label:'Whole-home plan ended'+(c.provider?(' · '+c.provider):''), cls:'creg need'};
-  if(c && c.state==='purchased') return {key:'purchased', label:'🛡️ Whole-home protection active'+(c.provider?(' · '+c.provider):''), cls:'creg done'};
-  if(c && c.state==='referred')  return {key:'referred', label:'Protection plan started — confirm if bought', cls:'creg need'};
+  if(c && c.state==='purchased' && !planInForce({plan:c})) return {key:'ended', label:'Whole-home plan ended'+(c.provider?(' \u00b7 '+c.provider):''), cls:'creg need'};
+  if(c && c.state==='purchased') return {key:'purchased', label:'\ud83d\udee1\ufe0f Whole-home protection active'+(c.provider?(' \u00b7 '+c.provider):''), cls:'creg done'};
+  if(c && c.state==='referred')  return {key:'referred', label:'Protection plan started \u2014 confirm if bought', cls:'creg need'};
   return {key:'need', label:'', cls:'creg'};
 }
 const _daysBetween = (dateIso, todayIso) => {
@@ -234,7 +234,7 @@ function coveredValue(items, region){
   return {by, plan};
 }
 function regionName(region){ return region === 'GB' ? 'UK' : 'US'; }
-function defaultCurrency(region){ return region === 'GB' ? '£' : '$'; }
+function defaultCurrency(region){ return region === 'GB' ? '\u00a3' : '$'; }
 function manualSearchUrl(manufacturer, model, name, topic){
   const man = (manufacturer||'').trim(), mod = (model||'').trim(), t = (topic||'').trim();
   let type = (name||'').trim();
@@ -255,11 +255,11 @@ function isPdfBytes(buf){
   return false;
 }
 const BRANDS=['Worcester Bosch','Bosch','Beko','AEG','Samsung','LG','Whirlpool','Siemens','Hotpoint','Miele','Electrolux','Panasonic','Sony','Philips','Indesit','Zanussi','Hoover','Candy','Dyson','Sharp','Toshiba','Hisense','NEFF','Smeg','Maytag','KitchenAid','Frigidaire','Amana',
-  'Kenmore','GE','Thermador','Viking','Sub-Zero','Wolf','Cove','Haier','Café','Cafe','Monogram','JennAir','Fisher & Paykel','Midea','Danby','Blomberg','Bertazzoni','Speed Queen','Fisher & Paykel','Danby','Insignia','Vizio','TCL','Honeywell','Carrier','Trane','Lennox','Rheem','Goodman','A.O. Smith','Kidde','First Alert','Dell','HP','Lenovo','DeWalt','Milwaukee','Makita','Ryobi','Craftsman','Shark','Ninja','Keurig','Cuisinart','Breville','Vitamix','iRobot','Bissell','Hamilton Beach','Instant Pot','Honda','Toro','Weber','Traeger',
+  'Kenmore','GE','Thermador','Viking','Sub-Zero','Wolf','Cove','Haier','Caf\u00e9','Cafe','Monogram','JennAir','Fisher & Paykel','Midea','Danby','Blomberg','Bertazzoni','Speed Queen','Fisher & Paykel','Danby','Insignia','Vizio','TCL','Honeywell','Carrier','Trane','Lennox','Rheem','Goodman','A.O. Smith','Kidde','First Alert','Dell','HP','Lenovo','DeWalt','Milwaukee','Makita','Ryobi','Craftsman','Shark','Ninja','Keurig','Cuisinart','Breville','Vitamix','iRobot','Bissell','Hamilton Beach','Instant Pot','Honda','Toro','Weber','Traeger',
   'Belling','Rangemaster','Kenwood','Russell Hobbs','Grundig','Liebherr','Montpellier','CDA','De\'Longhi','Vax','Logik','Vaillant','Baxi',
   'Lennox','Rheem','A.O. Smith'];
 function brandNamed(text, brand){
-  const plain=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const plain=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const b=plain(brand).trim();
   if(!b) return false;
   const pat=b.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -271,7 +271,7 @@ const MAKER_ALIASES = {
   'Miele & Cie. KG':'Miele', 'Dyson Ltd':'Dyson', 'Panasonic Corporation':'Panasonic', 'Sony Corporation':'Sony',
   'Sharp Corporation':'Sharp', 'Lennox International':'Lennox', 'Carrier Corporation':'Carrier', 'A. O. Smith':'A.O. Smith',
   'AO Smith':'A.O. Smith', 'Fisher and Paykel':'Fisher & Paykel', 'DeLonghi':'De\'Longhi', 'De Longhi':'De\'Longhi',
-  'Jenn-Air':'JennAir', 'Sub Zero':'Sub-Zero', 'Cafe':'Café' };
+  'Jenn-Air':'JennAir', 'Sub Zero':'Sub-Zero', 'Cafe':'Caf\u00e9' };
 const MAKER_GROUPS = /^\s*(BSH|Electrolux AB|Midea Group|Sub-Zero Group|Haier US|Trane Technologies|Rheem Manufacturing|Vaillant Group)\b/i;
 function makerKey(name, keys){
   const n = String(name||'').trim();
@@ -336,8 +336,8 @@ function recallRelevant(rec, w){
 }
 function recallSource(region){
   return region === 'GB'
-    ? { key:'opss', short:'GOV.UK', name:'GOV.UK', list:'the UK government’s product recall list on GOV.UK',
-        db:'the official UK product recall list (GOV.UK)', sends:'the UK government’s recall list on GOV.UK' }
+    ? { key:'opss', short:'GOV.UK', name:'GOV.UK', list:'the UK government\u2019s product recall list on GOV.UK',
+        db:'the official UK product recall list (GOV.UK)', sends:'the UK government\u2019s recall list on GOV.UK' }
     : { key:'cpsc', short:'CPSC', name:'US CPSC', list:'the official US CPSC recall list',
         db:'the official U.S. recall database', sends:'the US CPSC database' };
 }
@@ -354,7 +354,7 @@ function recallsFromResponse(region, json, brand){
   const b = String(brand||'').trim();
   if(!b) return [];
   const bre = b.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const forBrand = new RegExp('\\b(?:for|fits?|compatible with)\\s+(?:[\\w’\'-]+\\s+){0,3}?' + bre + '(?![A-Za-z])', 'i');
+  const forBrand = new RegExp('\\b(?:for|fits?|compatible with)\\s+(?:[\\w\u2019\'-]+\\s+){0,3}?' + bre + '(?![A-Za-z])', 'i');
   return ((json && json.results) || []).filter(r => {
     const title = String((r && r.title) || '');
     if(!r || !r.link || !hasWord(title, b)) return false;
@@ -440,16 +440,16 @@ function buildICS(events){
 function warrantyEvent(w){
   if(!w || !w.expiry) return null;
   return { uid:'w-'+w.id+'@frogcog', date:w.expiry,
-    summary:'⚠️ Warranty ends: '+(w.name||'item'),
-    desc:[[w.manufacturer,w.model].filter(Boolean).join(' '), w.store?('Bought at '+w.store):'', 'Tracked in '+APP_NAME+' — open it to register for warranty or decide about a protection plan before it ends.'].filter(Boolean).join('\n'),
+    summary:'\u26a0\ufe0f Warranty ends: '+(w.name||'item'),
+    desc:[[w.manufacturer,w.model].filter(Boolean).join(' '), w.store?('Bought at '+w.store):'', 'Tracked in '+APP_NAME+' \u2014 open it to register for warranty or decide about a protection plan before it ends.'].filter(Boolean).join('\n'),
     alarms:[30,7] };
 }
 function planEvent(w){
   const c = w && w.plan;
   if(!c || planDaysLeft(w)===null) return null;
   return { uid:'p-'+w.id+'@frogcog', date:c.ends,
-    summary:'🛡️ Protection plan ends: '+(w.name||'item'),
-    desc:[c.provider?('Plan with '+c.provider):'', c.ref?('Plan number '+c.ref):'', 'Tracked in '+APP_NAME+' — open it to renew the plan or compare others before it ends.'].filter(Boolean).join('\n'),
+    summary:'\ud83d\udee1\ufe0f Protection plan ends: '+(w.name||'item'),
+    desc:[c.provider?('Plan with '+c.provider):'', c.ref?('Plan number '+c.ref):'', 'Tracked in '+APP_NAME+' \u2014 open it to renew the plan or compare others before it ends.'].filter(Boolean).join('\n'),
     alarms:[30,7] };
 }
 function returnWindow(w, todayIso){
@@ -463,22 +463,22 @@ function regEvent(w, rule, todayIso, state){
   const dl = registrationDeadline(w, rule, todayIso, state);
   if(!dl || dl.notRequired || dl.daysLeft < 0) return null;
   return { uid:'g-'+w.id+'@frogcog', date:dl.date,
-    summary:'📝 Last day to register: '+(w.name||'item'),
-    desc:[[w.manufacturer,w.model].filter(Boolean).join(' '), dl.gives?('Registering keeps '+dl.gives+'.'):'', 'Tracked in '+APP_NAME+' — open it to register with the maker.'].filter(Boolean).join('\n'),
+    summary:'\ud83d\udcdd Last day to register: '+(w.name||'item'),
+    desc:[[w.manufacturer,w.model].filter(Boolean).join(' '), dl.gives?('Registering keeps '+dl.gives+'.'):'', 'Tracked in '+APP_NAME+' \u2014 open it to register with the maker.'].filter(Boolean).join('\n'),
     alarms:[14,3] };
 }
 function returnEvent(w){
   if(!w || !w.returnBy) return null;
   return { uid:'r-'+w.id+'@frogcog', date:w.returnBy,
-    summary:'↩️ Last day to return: '+(w.name||'item'),
-    desc:[w.store?('Bought at '+w.store):'', 'Tracked in '+APP_NAME+' — unbox it and check it works while it can still go back.'].filter(Boolean).join('\n'),
+    summary:'\u21a9\ufe0f Last day to return: '+(w.name||'item'),
+    desc:[w.store?('Bought at '+w.store):'', 'Tracked in '+APP_NAME+' \u2014 unbox it and check it works while it can still go back.'].filter(Boolean).join('\n'),
     alarms:[3,1] };
 }
 function maintEvent(m){
   if(!m || !m.nextDue) return null;
   const ev={ uid:'m-'+m.id+'@frogcog', date:m.nextDue,
-    summary:'🔧 '+(m.title||'Maintenance'),
-    desc:[m.spec?('🔋 '+m.spec):'', m.product?('Where: '+m.product):''].filter(Boolean).join('\n'),
+    summary:'\ud83d\udd27 '+(m.title||'Maintenance'),
+    desc:[m.spec?('\ud83d\udd0b '+m.spec):'', m.product?('Where: '+m.product):''].filter(Boolean).join('\n'),
     alarms:[3] };
   if(m.interval>0) ev.rrule='FREQ=MONTHLY;INTERVAL='+m.interval;
   return ev;
@@ -540,7 +540,7 @@ function seasonalDueRow(res){
   return { kind:'season', urgency:2, days:res.season.daysLeft, id:res.season.id, title:res.label + ' home checklist',
     sub:left + ' job' + (left === 1 ? '' : 's') + ' left this season', action:'season', todo:left };
 }
-const SEASON_EMOJI = {spring:'🌱', summer:'☀️', autumn:'🍂', winter:'❄️'};
+const SEASON_EMOJI = {spring:'\ud83c\udf31', summer:'\u2600\ufe0f', autumn:'\ud83c\udf42', winter:'\u2744\ufe0f'};
 function nextSeasonStart(name, todayIso){
   const t = parse(todayIso || iso(today0()));
   let d = new Date(t.getFullYear(), SEASON_START_MONTH[name], 1);
@@ -755,7 +755,7 @@ const SCHEMA_VERSION = 1;
 function validateImport(d){
   if(!d || typeof d!=='object' || Array.isArray(d)) return {ok:false, error:'That file is not a '+APP_NAME+' backup.'};
   if(d.schemaVersion!==undefined && typeof d.schemaVersion==='number' && d.schemaVersion>SCHEMA_VERSION){
-    return {ok:false, error:'This backup was made with a newer version of the app — update the app, then try again.'};
+    return {ok:false, error:'This backup was made with a newer version of the app \u2014 update the app, then try again.'};
   }
   if(d.warranties!==undefined && !Array.isArray(d.warranties)) return {ok:false, error:'This file is not a '+APP_NAME+' backup (products list is the wrong shape).'};
   if(d.maintenance!==undefined && !Array.isArray(d.maintenance)) return {ok:false, error:'This file is not a '+APP_NAME+' backup (reminders list is the wrong shape).'};
@@ -963,12 +963,12 @@ function sanitizeImportedReceipts(list, photos, idMap){
   }).filter(Boolean);
   return {receipts, photos:newPhotos};
 }
-const PACK_NOTE = 'FrogCog keeps your records; it doesn’t give tax, legal or financial advice. Check with an adviser.';
+const PACK_NOTE = 'FrogCog keeps your records; it doesn\u2019t give tax, legal or financial advice. Check with an adviser.';
 const PACK_KINDS = [
   ['claim','Warranty claim','One item: the receipt, model, serial and purchase date, ready for the maker.'],
-  ['insurance','Insurance contents list','Every item by room, with its value, photos and whether you hold a receipt. Keep a copy somewhere that isn’t your house.'],
+  ['insurance','Insurance contents list','Every item by room, with its value, photos and whether you hold a receipt. Keep a copy somewhere that isn\u2019t your house.'],
   ['sale','Home sale','Every improvement to the house with its receipt, all time.'],
-  ['year','A year for an accountant','One year’s receipts by kind.'],
+  ['year','A year for an accountant','One year\u2019s receipts by kind.'],
   ['moving','Moving home','The items that stay with the house, with warranties, manuals and receipts.']];
 function csvCell(v){
   let s = v==null ? '' : String(v);
@@ -981,7 +981,7 @@ const _money = (v, c) => v==null || v==='' ? '' : safeCurrency(c)+Number(v).toFi
 const _ageYears = (purchased, todayIso) => { if(!purchased || !todayIso) return ''; const d=(parse(todayIso)-parse(purchased))/31557600000; return d>=0 ? String(Math.floor(d)) : ''; };
 const _hasReceipt = w => !!(w.receiptText || (w.docs||[]).some(d=>/receipt/i.test(d.label||'')));
 function packData(kind, o){
-  const cur=o.region==='GB'?'£':'$', today=o.todayIso||'';
+  const cur=o.region==='GB'?'\u00a3':'$', today=o.todayIso||'';
   const k=PACK_KINDS.find(x=>x[0]===kind); if(!k) return null;
   const multi = Array.isArray(o.homes) && o.homes.length>1;
   if(multi && !o.homeId && (kind==='sale' || kind==='moving')) return null;
@@ -991,7 +991,7 @@ function packData(kind, o){
   const base={kind, title:k[1], intro:k[2], columns:[], rows:[], totals:{}, docKeys:[], texts:[], pics:[]};
   const picBy={}, addPic=(key, caption, rowIndex)=>{ if(!key) return; let p=picBy[key]; if(!p){ p=picBy[key]={k:key, caption:caption||'', rows:[]}; base.pics.push(p); }
     if(rowIndex!=null && rowIndex>=0 && !p.rows.includes(rowIndex)) p.rows.push(rowIndex); };
-  const capOf = parts => parts.filter(Boolean).join(' · ');
+  const capOf = parts => parts.filter(Boolean).join(' \u00b7 ');
   if(multi && o.homeId && kind!=='claim') base.title += ': '+homeName(o.homeId);
   const homeCol = multi && !o.homeId && kind!=='claim';
   const rcptDocs = w => (w.docs||[]).filter(d=>/receipt/i.test(d.label||'')).map(d=>d.k);
@@ -1005,7 +1005,7 @@ function packData(kind, o){
     if(o.claimAddress) base.rows.push(['Where it is installed', o.claimAddress]);
     base.docKeys=rcptDocs(w); if(w.receiptText) base.texts.push(w.receiptText);
     (w.docs||[]).filter(d=>/receipt/i.test(d.label||'')).forEach(d=>addPic(d.k, capOf([w.name, d.label||'Receipt'])));
-    rs.filter(r=>r.itemId===w.id && r.type==='repair').forEach(r=>base.rows.push(['Repair '+(r.date||''), [r.title, _money(r.amount, r.currency||cur), r.who].filter(Boolean).join(' · ')]));
+    rs.filter(r=>r.itemId===w.id && r.type==='repair').forEach(r=>base.rows.push(['Repair '+(r.date||''), [r.title, _money(r.amount, r.currency||cur), r.who].filter(Boolean).join(' \u00b7 ')]));
     return base;
   }
   if(kind==='insurance' || kind==='moving'){
@@ -1014,7 +1014,7 @@ function packData(kind, o){
     const renting = new Set(o.rentingHomes||[]);
     const leave = w => kind==='moving' ? w.goes==='me' : (w.goes==='home' && renting.has(homeIdOf(w, hctx)));
     const leftOut = ws.filter(leave).length;
-    if(leftOut) base.intro += kind==='moving' ? ' Left out: '+leftOut+' marked “Comes with me”.' : ' Left out: '+leftOut+' marked as the landlord’s.';
+    if(leftOut) base.intro += kind==='moving' ? ' Left out: '+leftOut+' marked \u201cComes with me\u201d.' : ' Left out: '+leftOut+' marked as the landlord\u2019s.';
     const items=ws.filter(w=>!leave(w)).sort((a,b)=>homeOrder(a)-homeOrder(b) || (a.location||'~').localeCompare(b.location||'~') || (a.name||'').localeCompare(b.name||''));
     const withHome = (cols) => homeCol ? ['Home'].concat(cols) : cols;
     const rowWithHome = (w, cells) => homeCol ? [hn(w)].concat(cells) : cells;
@@ -1118,15 +1118,15 @@ function contentsItem(f, region, nowMs){
   const q = parseInt(g('qty'),10), num = k => { const n=parseFloat(g(k).replace(/[^0-9.]/g,'')); return isNaN(n) ? null : Math.round(n*100)/100; };
   return {record:{ id:uid(), type:'warranty', contents:true, name, category:g('category')||'Furniture', location:g('location').slice(0,120),
     manufacturer:g('manufacturer').slice(0,120), qty: q>0 ? Math.min(q, 9999) : 1, price:num('price'), replaceEst:num('replaceEst'),
-    currency: region==='GB' ? '£' : '$', purchased:/^\d{4}-\d{2}-\d{2}$/.test(g('purchased'))?g('purchased'):'', notes:g('notes').slice(0,2000),
+    currency: region==='GB' ? '\u00a3' : '$', purchased:/^\d{4}-\d{2}-\d{2}$/.test(g('purchased'))?g('purchased'):'', notes:g('notes').slice(0,2000),
     docs:[], source:'inventory', createdAt:nowMs||Date.now() }};
 }
 function regStatusOf(w, isReady){
-  if(w.regConfirmed) return {key:'confirmed', label:'✓ Registered', cls:'creg done'};
+  if(w.regConfirmed) return {key:'confirmed', label:'\u2713 Registered', cls:'creg done'};
   if(w.regStarted||w.registeredDone) return {key:'started', label:'Registration started', cls:'creg need'};
   if(w.noWarranty || isContentsItem(w)) return {key:'none', label:'', cls:''};
-  if(isReady && isReady()) return {key:'ready', label:'Register for warranty →', cls:'creg'};
-  return {key:'need', label:'Add details to register →', cls:'creg need'};
+  if(isReady && isReady()) return {key:'ready', label:'Register for warranty \u2192', cls:'creg'};
+  return {key:'need', label:'Add details to register \u2192', cls:'creg need'};
 }
 function sanitizeImportedRoomPhotos(map, photos){
   const isImg = v => typeof v==='string' && isImageDataUrl(v);
@@ -1155,9 +1155,9 @@ function dueItems(opts){
   const rows = [];
   (o.maintenance||[]).forEach(m => {
     const d = dd(m.nextDue); if(d===null) return;
-    if(d<0)        rows.push({kind:'maint', urgency:0, days:d, id:m.id, title:m.title, sub:'Overdue · '+daysWord(d), action:'done'});
+    if(d<0)        rows.push({kind:'maint', urgency:0, days:d, id:m.id, title:m.title, sub:'Overdue \u00b7 '+daysWord(d), action:'done'});
     else if(d<=14) rows.push({kind:'maint', urgency:1, days:d, id:m.id, title:m.title, sub:'Due '+(d===0?'today':'in '+daysWord(d).replace(' left','')), action:'done'});
-    else if(d<=90) rows.push({kind:'maint', urgency:2, days:d, id:m.id, title:m.title, sub:'Upcoming · '+daysWord(d), action:'done'});
+    else if(d<=90) rows.push({kind:'maint', urgency:2, days:d, id:m.id, title:m.title, sub:'Upcoming \u00b7 '+daysWord(d), action:'done'});
   });
   (o.warranties||[]).forEach(w => {
     const s = statusOf(w), d = dd(w.expiry);
@@ -1166,16 +1166,16 @@ function dueItems(opts){
       const pd = planDaysLeft(w, todayIso);
       if(planEndingSoon(w, todayIso)) rows.push({kind:'plan', urgency:1, days:pd, id:w.id, title:w.name, sub:'Protection plan ends '+(pd===0?'today':'in '+daysWord(pd).replace(' left','')), action:'plan-ending'});
     }
-    else if(s==='expired' && !reviewed) rows.push({kind:'warranty', urgency:0, days:d, id:w.id, title:w.name, sub:'Warranty expired · '+daysWord(d), action:'review'});
+    else if(s==='expired' && !reviewed) rows.push({kind:'warranty', urgency:0, days:d, id:w.id, title:w.name, sub:'Warranty expired \u00b7 '+daysWord(d), action:'review'});
     else if(s==='soon' && !reviewed) rows.push({kind:'warranty', urgency:1, days:d, id:w.id, title:w.name, sub:'Warranty ends in '+daysWord(d).replace(' left',''), action:'review'});
     const rw = returnWindow(w, todayIso);
     if(rw && rw.daysLeft<=30) rows.push({kind:'return', urgency:rw.daysLeft<=7?1:2, days:rw.daysLeft, id:w.id, title:w.name, sub:'Return window closes '+(rw.daysLeft===0?'today':'in '+daysWord(rw.daysLeft).replace(' left','')), action:'open'});
     const rp = w.repair||{};
-    if(rp.started && !rp.booked) rows.push({kind:'repair', urgency:1, days:0, id:w.id, title:w.name, sub:'Repair request started — was it booked?', action:'confirm-repair'});
+    if(rp.started && !rp.booked) rows.push({kind:'repair', urgency:1, days:0, id:w.id, title:w.name, sub:'Repair request started \u2014 was it booked?', action:'confirm-repair'});
     const rr = w.repairReferral||{};
-    if(rr.startedAt && !rr.contactedAt) rows.push({kind:'repair', urgency:1, days:0, id:w.id, title:w.name, sub:'Repairer search started — did you contact one?', action:'confirm-oow'});
-    if(w.plan && w.plan.state==='referred') rows.push({kind:'plan', urgency:1, days:0, id:w.id, title:w.name, sub:'Protection plan started — did you buy it?', action:'confirm-plan'});
-    if(w.regStarted && !w.regConfirmed) rows.push({kind:'register', urgency:1, days:0, id:w.id, title:w.name, sub:'Registration started — did it go through?', action:'confirm-reg'});
+    if(rr.startedAt && !rr.contactedAt) rows.push({kind:'repair', urgency:1, days:0, id:w.id, title:w.name, sub:'Repairer search started \u2014 did you contact one?', action:'confirm-oow'});
+    if(w.plan && w.plan.state==='referred') rows.push({kind:'plan', urgency:1, days:0, id:w.id, title:w.name, sub:'Protection plan started \u2014 did you buy it?', action:'confirm-plan'});
+    if(w.regStarted && !w.regConfirmed) rows.push({kind:'register', urgency:1, days:0, id:w.id, title:w.name, sub:'Registration started \u2014 did it go through?', action:'confirm-reg'});
     else if(!w.regConfirmed && !w.regStarted){
       const dl = o.regRule ? registrationDeadline(w, o.regRule(w), todayIso, o.homeState) : null;
       if(dl && dl.notRequired){  }
@@ -1184,7 +1184,7 @@ function dueItems(opts){
           sub:'Register '+(dl.daysLeft===0?'today':'within '+daysWord(dl.daysLeft).replace(' left',''))+(dl.gives?' to keep '+dl.gives:''), action:'register'});
       } else if(s==='active'||s==='soon'){
         const since = dd(w.purchased);
-        if(since!==null && since<=0 && since>=-120) rows.push({kind:'register', urgency:2, days:120+since, id:w.id, title:w.name, sub:'Register for warranty · bought '+daysWord(since), action:'register'});
+        if(since!==null && since<=0 && since>=-120) rows.push({kind:'register', urgency:2, days:120+since, id:w.id, title:w.name, sub:'Register for warranty \u00b7 bought '+daysWord(since), action:'register'});
       }
     }
   });
@@ -1201,14 +1201,14 @@ function dueItems(opts){
 }
 const MAIN_HOME = 'main';
 const HOME_LIMIT = 10;
-const HOMES_FREE_LINE = 'More than one home is free while FrogCog is new. If that ever changes, the homes you’ve already added stay free.';
+const HOMES_FREE_LINE = 'More than one home is free while FrogCog is new. If that ever changes, the homes you\u2019ve already added stay free.';
 const HOME_KINDS = ['main','renting','second','family','rented','other'];
 function homeKindLabel(kind, region){
   switch(kind){
     case 'main': return 'I own it and live here';
     case 'renting': return 'I rent it';
     case 'second': return region==='GB' ? 'Holiday home' : 'Vacation home';
-    case 'family': return 'Family member’s home';
+    case 'family': return 'Family member\u2019s home';
     case 'rented': return 'I rent it out';
     default: return 'Other';
   }
@@ -1228,10 +1228,10 @@ function homeList(stored, profile){
 function homeRecord(f, existing, homes, newId){
   const g = (k, n) => _homeStr((f||{})[k], n);
   const name = g('name', 60);
-  if(!name) return {error:'Give the home a name, for example "Lake house" or "Mum’s".'};
+  if(!name) return {error:'Give the home a name, for example "Lake house" or "Mum\u2019s".'};
   const list = homes || [], id = existing ? existing.id : newId;
   if(!existing && list.length >= HOME_LIMIT) return {error:'FrogCog keeps up to '+HOME_LIMIT+' homes.'};
-  if(list.some(h=>h.id!==id && h.name.toLowerCase()===name.toLowerCase())) return {error:'You already have a home called “'+name+'”.'};
+  if(list.some(h=>h.id!==id && h.name.toLowerCase()===name.toLowerCase())) return {error:'You already have a home called \u201c'+name+'\u201d.'};
   const k = g('kind', 20);
   const kind = id===MAIN_HOME ? (HOME_KINDS.includes(k)?k:'main') : (HOME_KINDS.includes(k)&&k!=='main'?k:'other');
   return {record:{ id, name, kind, kindAsked:true, address:g('address',200), city:g('city',120), state:g('state',60), zip:g('zip',20), notes:g('notes',2000),

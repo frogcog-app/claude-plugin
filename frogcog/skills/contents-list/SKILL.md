@@ -1,6 +1,6 @@
 ---
 name: contents-list
-description: Build a contents list of the home in FrogCog for insurance: every item by room with what was paid and the person's own estimate to buy it again, as a page to print and a spreadsheet. Use when someone wants a home inventory, a contents list, or to add furniture and belongings that are not appliances.
+description: "Build a contents list of the home in FrogCog for insurance: every item by room with what was paid and the person's own estimate to buy it again, as a page to print and a spreadsheet. Use when someone wants a home inventory, a contents list, or to add furniture and belongings that are not appliances."
 ---
 # The contents list
 

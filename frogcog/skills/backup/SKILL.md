@@ -1,7 +1,7 @@
 ---
 name: backup
 description: Make a backup of the FrogCog binder that the FrogCog app can open, or open a backup made by the app, the web app or this plugin. Use when someone wants to move their records between the app and Claude, keep a safe copy, or restore one.
-argument-hint: [make | open <file>]
+argument-hint: "[make | open <file>]"
 ---
 # Back up, and move a binder
 

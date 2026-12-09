@@ -1,6 +1,6 @@
 ---
 name: change-item
-description: Change an item in the FrogCog binder: its name, brand, model, serial number, room, price, dates, return-by date or "no warranty". Use when someone corrects an item, adds a detail they have found, or moves it to another room.
+description: "Change an item in the FrogCog binder: its name, brand, model, serial number, room, price, dates, return-by date or \"no warranty\". Use when someone corrects an item, adds a detail they have found, or moves it to another room."
 argument-hint: <item> <what changes>
 ---
 # Change an item

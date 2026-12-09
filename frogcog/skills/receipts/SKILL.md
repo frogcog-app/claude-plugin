@@ -1,7 +1,7 @@
 ---
 name: receipts
 description: Record the home's receipts in the FrogCog binder (purchases, repairs, upkeep, improvements), list and total them, and make a pack for a warranty claim, a home sale or a year. Use when someone wants to record a receipt, find one, see what they spent, or get their receipts together.
-argument-hint: [add | list | pack] ...
+argument-hint: "[add | list | pack] ..."
 ---
 # Receipts
 

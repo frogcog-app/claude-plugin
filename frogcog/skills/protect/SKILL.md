@@ -1,7 +1,7 @@
 ---
 name: protect
-description: Protection plans and extended warranties in FrogCog: record a plan the person already holds, see which items' maker warranties have ended or are ending, read the checks worth making before buying, and see providers with their public ratings. Use when someone asks about an extended warranty or protection plan, or says they bought one.
-argument-hint: [item]
+description: "Protection plans and extended warranties in FrogCog: record a plan the person already holds, see which items' maker warranties have ended or are ending, read the checks worth making before buying, and see providers with their public ratings. Use when someone asks about an extended warranty or protection plan, or says they bought one."
+argument-hint: "[item]"
 ---
 # Protection plans
 

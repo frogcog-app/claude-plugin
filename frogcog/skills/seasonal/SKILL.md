@@ -1,6 +1,6 @@
 ---
 name: seasonal
-description: The season's home checklist in FrogCog: a short list of home jobs for the time of year, each with its public source, which the person ticks off or hides. Use when someone asks what to do around the home this season, this month or before winter.
+description: "The season's home checklist in FrogCog: a short list of home jobs for the time of year, each with its public source, which the person ticks off or hides. Use when someone asks what to do around the home this season, this month or before winter."
 ---
 # The season's home checklist
 

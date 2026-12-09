@@ -1,7 +1,7 @@
 ---
 name: upkeep
-description: Keep upkeep jobs in the FrogCog binder: add the suggested job for a kind of device (a filter change, an alarm test, a descale) or one of the person's own, see what is due, mark a job done, and find the right part to buy. Use when someone asks about maintenance, a filter, a battery, a service, or says they have done a job.
-argument-hint: [add | list | done] ...
+description: "Keep upkeep jobs in the FrogCog binder: add the suggested job for a kind of device (a filter change, an alarm test, a descale) or one of the person's own, see what is due, mark a job done, and find the right part to buy. Use when someone asks about maintenance, a filter, a battery, a service, or says they have done a job."
+argument-hint: "[add | list | done] ..."
 ---
 # Upkeep
 

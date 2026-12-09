@@ -1,6 +1,6 @@
 ---
 name: repair
-description: Get an appliance fixed: see whether the maker's warranty or a protection plan still applies, get the maker's own repair page, the person's own repair contacts, free repair guides, and record where a repair stands. Use when something is broken, shows an error (on its screen or in a smart home hub such as Home Assistant), or someone asks who to call.
+description: "Get an appliance fixed: see whether the maker's warranty or a protection plan still applies, get the maker's own repair page, the person's own repair contacts, free repair guides, and record where a repair stands. Use when something is broken, shows an error (on its screen or in a smart home hub such as Home Assistant), or someone asks who to call."
 argument-hint: <item> [what is wrong]
 ---
 # Get something fixed

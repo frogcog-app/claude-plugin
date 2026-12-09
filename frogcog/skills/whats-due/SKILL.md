@@ -1,6 +1,6 @@
 ---
 name: whats-due
-description: See what needs attention in the FrogCog binder: warranties ending, return windows closing, registration deadlines, upkeep jobs due and possible recalls. Use when someone asks what is due, what is coming up, what they should do this month, or starts a session wanting a summary.
+description: "See what needs attention in the FrogCog binder: warranties ending, return windows closing, registration deadlines, upkeep jobs due and possible recalls. Use when someone asks what is due, what is coming up, what they should do this month, or starts a session wanting a summary."
 ---
 # What is due
 

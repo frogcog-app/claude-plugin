@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Ask FrogCog about a product, with no binder needed: how long a maker's warranty is, whether to register and by when, how often a kind of device needs upkeep, the home jobs for the season, and protection plan providers with their public ratings. Use when someone asks a question about a brand or a kind of appliance. Works on a computer, in a browser and on a phone.
+description: "Ask FrogCog about a product, with no binder needed: how long a maker's warranty is, whether to register and by when, how often a kind of device needs upkeep, the home jobs for the season, and protection plan providers with their public ratings. Use when someone asks a question about a brand or a kind of appliance. Works on a computer, in a browser and on a phone."
 argument-hint: <a question about a product>
 ---
 # Ask FrogCog about a product

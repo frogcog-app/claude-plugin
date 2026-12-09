@@ -66,7 +66,7 @@ function beforeYouBuy(b, w){
     ? 'Bought recently? A fault now is likely the maker\'s warranty (and the retailer) to fix, and a protection plan is a service contract, not insurance. Written-warranty rights are protected federally (Magnuson-Moss).'
     : 'Bought under 6 months ago. Under the Consumer Rights Act a fault now is presumed the retailer\'s to fix free, so an extra warranty is likely redundant.'); }
   out.push(us ? 'Many US credit cards extend the maker\'s warranty for free on what you buy with them. Check your card\'s benefits before paying for a plan.'
-    : 'Paid by credit card? For anything costing over £100 (up to £30,000), Section 75 of the Consumer Credit Act makes the card company jointly responsible if it turns out faulty. Worth knowing before paying for a plan.');
+    : 'Paid by credit card? For anything costing over \u00a3100 (up to \u00a330,000), Section 75 of the Consumer Credit Act makes the card company jointly responsible if it turns out faulty. Worth knowing before paying for a plan.');
   const t = termFor(b, w);
   if (t && t.note && /regist/i.test(t.note) && /(up to|parts)/i.test(t.note) && !w.regConfirmed) out.push((w.manufacturer || 'The maker') + ' may extend your warranty for free if you register: ' + t.note + '. Worth doing first.');
   out.push('If you do buy, check what the plan pays when it can\'t fix something. Some pay out less than a new one costs.');

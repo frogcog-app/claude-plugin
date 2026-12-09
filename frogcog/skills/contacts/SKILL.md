@@ -1,7 +1,7 @@
 ---
 name: contacts
-description: Keep the people who fix the home in the FrogCog binder: a plumber, an electrician, an appliance repairer, with their trade and phone. Use when someone wants to save, find, change or remove a repair contact.
-argument-hint: [add | list] ...
+description: "Keep the people who fix the home in the FrogCog binder: a plumber, an electrician, an appliance repairer, with their trade and phone. Use when someone wants to save, find, change or remove a repair contact."
+argument-hint: "[add | list] ..."
 ---
 # Service contacts
 

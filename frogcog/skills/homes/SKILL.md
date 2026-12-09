@@ -1,7 +1,7 @@
 ---
 name: homes
-description: Keep more than one home in the FrogCog binder (up to 10): a holiday home, a home the person rents out, a family member's home. Use when someone mentions another home, wants to add, rename or remove one, work in a different home, or move an item to another home.
-argument-hint: [home]
+description: "Keep more than one home in the FrogCog binder (up to 10): a holiday home, a home the person rents out, a family member's home. Use when someone mentions another home, wants to add, rename or remove one, work in a different home, or move an item to another home."
+argument-hint: "[home]"
 ---
 # Homes
 

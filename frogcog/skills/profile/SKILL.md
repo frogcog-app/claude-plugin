@@ -1,6 +1,6 @@
 ---
 name: profile
-description: Keep the owner's details in the FrogCog binder: the name, email, phone and address that makers' registration forms ask for. Use when someone wants to save or change their details, or a registration needs them.
+description: "Keep the owner's details in the FrogCog binder: the name, email, phone and address that makers' registration forms ask for. Use when someone wants to save or change their details, or a registration needs them."
 ---
 # The owner's details
 

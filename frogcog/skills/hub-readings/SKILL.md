@@ -1,7 +1,7 @@
 ---
 name: hub-readings
 description: Look at what a smart home hub such as Home Assistant reads from the appliances in the FrogCog binder (filter life, batteries, salt, worn parts, warnings) next to their upkeep jobs, and move a job to due now when the person says so. Use when someone asks "what do my devices say", "check my Home Assistant for upkeep", or whether a filter or battery needs doing.
-argument-hint: [which hub] [which rooms or devices]
+argument-hint: "[which hub] [which rooms or devices]"
 ---
 # What the hub's readings say about upkeep
 

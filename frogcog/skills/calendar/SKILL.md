@@ -1,6 +1,6 @@
 ---
 name: calendar
-description: Make a calendar file of every date in the FrogCog binder: warranties ending, registration deadlines, return windows, upkeep jobs and the seasons. Use when someone wants reminders, wants the dates in their calendar, or asks how they will be reminded.
+description: "Make a calendar file of every date in the FrogCog binder: warranties ending, registration deadlines, return windows, upkeep jobs and the seasons. Use when someone wants reminders, wants the dates in their calendar, or asks how they will be reminded."
 ---
 # The calendar file
 

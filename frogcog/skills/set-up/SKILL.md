@@ -1,7 +1,7 @@
 ---
 name: set-up
-description: Set up FrogCog on this computer: pick the folder where the records are kept and the country, and read who sees what. Use when someone wants to start using FrogCog, asks where their records are kept, or wants to change the folder or the country.
-argument-hint: [folder] [country]
+description: "Set up FrogCog on this computer: pick the folder where the records are kept and the country, and read who sees what. Use when someone wants to start using FrogCog, asks where their records are kept, or wants to change the folder or the country."
+argument-hint: "[folder] [country]"
 ---
 # Set up the FrogCog binder
 

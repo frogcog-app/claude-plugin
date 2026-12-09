@@ -10,7 +10,7 @@
 import { check } from './schema.mjs';
 import { takeLastHome } from './folder.mjs';
 
-export const SERVER = { name: 'FrogCog binder', version: '0.2.0' };
+export const SERVER = { name: 'FrogCog binder', version: '0.2.1' };
 
 export function describe(tool){
   return {

@@ -1,7 +1,7 @@
 ---
 name: add-from-photo
 description: Add an appliance or device to the FrogCog binder from a photo of its label (the data plate) or its receipt. Use when someone gives a photo or a PDF of an appliance's label, rating plate or receipt and wants it recorded.
-argument-hint: [a photo of the label or the receipt]
+argument-hint: "[a photo of the label or the receipt]"
 ---
 # Add an item from a photo
 
