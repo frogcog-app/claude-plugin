@@ -1,7 +1,17 @@
+<img src="frogcog/icon.png" width="96" alt="FrogCog, a frog whose eyes are cogs">
+
 # FrogCog for Claude
 
 Keep a record of every appliance and device in your home by talking to Claude. FrogCog keeps the records in a
 folder on your own computer and works out the dates. More: https://frogcog.com/ai/
+
+Things to say once it is added:
+
+- "Add my new fridge, a Bosch, bought 3 May."
+- "What is due this month?"
+- "How long is the warranty on a Whirlpool dishwasher, and do I need to register it?"
+
+Free, with no account. FrogCog is also an app for iPhone and for a computer browser: https://frogcog.com
 
 ## Adding it to Claude
 
