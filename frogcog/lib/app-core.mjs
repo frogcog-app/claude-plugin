@@ -203,6 +203,7 @@ function planDismissed(w){
 }
 function planEligible(w){
   if(NO_PROVIDER_CATEGORIES.includes(w.category)) return false;
+  if(isContentsItem(w)) return false;
   const k=warrantyStatus(w.expiry).key; return k==='expired'||k==='soon'||k==='none'||!!w.plan;
 }
 function planUrgency(w){
