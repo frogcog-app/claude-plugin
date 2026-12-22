@@ -7,6 +7,10 @@
 /* eslint-disable */
 const APP_NAME = 'FrogCog';
 const APP_SLUG = 'frogcog';
+const WEBSITE_URL = 'https://frogcog.com';
+const WEBSITE_NAME = WEBSITE_URL.replace('https://', '');
+function madeWith(appName, when){ return 'Made with '+(appName||APP_NAME)+' ('+WEBSITE_NAME+')'+(when ? ' on '+when : ''); }
+function madeWithHtml(appName, when){ return esc(madeWith(appName, when)).replace('('+WEBSITE_NAME+')', '(<a href="'+WEBSITE_URL+'" style="color:inherit">'+WEBSITE_NAME+'</a>)'); }
 function exportFilename(kind, isoDate){
   if(kind==='reminders') return APP_SLUG+'-reminders.ics';
   return APP_SLUG+'-'+(kind==='backup-encrypted'?'backup-encrypted':'backup')+'-'+isoDate+'.json';
@@ -1066,7 +1070,7 @@ function packHtml(pack, images, appName, dateIso){
     + 'h1{font-size:20px;margin:0 0 4px}p{margin:4px 0}table{border-collapse:collapse;width:100%;margin:14px 0}th,td{border:1px solid #ccc;padding:5px 7px;text-align:left;vertical-align:top}'
     + 'th{background:#f2f2f2}.pics img{max-width:300px;max-height:400px;margin:6px;border:1px solid #ccc}pre{white-space:pre-wrap;border:1px solid #ccc;padding:8px}'
     + '.note{color:#555;font-size:12px}@media print{body{margin:0}}</style></head><body>'
-    + '<h1>'+esc(pack.title)+'</h1><p>'+esc(pack.intro)+'</p><p class="note">Made with '+esc(appName||'FrogCog')+(dateIso?' on '+esc(dateIso):'')+'. '+esc(pack.note!==undefined?pack.note:PACK_NOTE)+'</p>'
+    + '<h1>'+esc(pack.title)+'</h1><p>'+esc(pack.intro)+'</p><p class="note">'+madeWithHtml(appName, dateIso)+'. '+esc(pack.note!==undefined?pack.note:PACK_NOTE)+'</p>'
     + (pack.sections||[]).filter(s=>s.rows.length).map(s=>'<h2>'+esc(s.title)+'</h2><table><thead><tr>'+s.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'
         + s.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>').join('')
     + (pack.sections ? '<h2>Every receipt</h2>' : '')
@@ -1306,6 +1310,10 @@ function homeExtrasFor(extras, homeId){
 export {
   APP_NAME,
   APP_SLUG,
+  WEBSITE_URL,
+  WEBSITE_NAME,
+  madeWith,
+  madeWithHtml,
   exportFilename,
   uid,
   esc,
