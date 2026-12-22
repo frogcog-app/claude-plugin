@@ -43,6 +43,7 @@ const US_STATES = {AL:'alabama',AK:'alaska',AZ:'arizona',AR:'arkansas',CA:'calif
   NC:'north carolina',ND:'north dakota',OH:'ohio',OK:'oklahoma',OR:'oregon',PA:'pennsylvania',RI:'rhode island',SC:'south carolina',
   SD:'south dakota',TN:'tennessee',TX:'texas',UT:'utah',VT:'vermont',VA:'virginia',WA:'washington',WV:'west virginia',
   WI:'wisconsin',WY:'wyoming'};
+const REG_WAIVED_SINCE = {FL:'2024-07-01', GA:'2026-01-01'};
 function usStateCode(s){
   const t = String(s || '').trim().replace(/\./g, '');
   if(/^[A-Za-z]{2}$/.test(t) && US_STATES[t.toUpperCase()]) return t.toUpperCase();
@@ -52,9 +53,10 @@ function usStateCode(s){
 function registrationDeadline(w, rule, todayIso, state){
   if(!w || !rule || !(rule.days > 0)) return null;
   const st = usStateCode(state);
-  if(st && (rule.notIn || []).includes(st)) return { notRequired: true, state: st, gives: rule.gives || '' };
   const fromInstall = rule.from === 'install' && !!parse(w.installed);
   const start = parse(fromInstall ? w.installed : w.purchased);
+  const since = REG_WAIVED_SINCE[st];
+  if(st && (rule.notIn || []).includes(st) && (!since || (start && start >= parse(since)))) return { notRequired: true, state: st, gives: rule.gives || '' };
   const t0 = parse(todayIso || iso(today0()));
   if(!start || !t0) return null;
   const date = iso(addDays(start, rule.days));
@@ -1337,6 +1339,7 @@ export {
   telHref,
   upkeepReminder,
   US_STATES,
+  REG_WAIVED_SINCE,
   usStateCode,
   registrationDeadline,
   consumableQuery,
