@@ -10,11 +10,12 @@ import { app, today, plural } from './common.mjs';
 import { fetchRecalls } from './recall-fetch.mjs';
 
 const WHAT_IS_SENT = region => 'The check sends each brand name in the binder, and nothing else, from this computer to ' + app.recallSource(region).sends + '. No model, serial number, date or name is sent.' + (region === 'US' ? ' It also downloads FrogCog\'s published copy of the CPSC\'s safety warnings, one file that is the same for everyone.' : '');
-/* A notice comes from a public list, not from this program: its words are cut to length and its link is shown only when it is https. */
+/* A notice comes from a public list, not from this program: its words are cut to length. Every
+ * match carries a link to the government's site: its own notice, or that country's official list (recallNotice, the app's rule). */
 const cut = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
-const link = m => app.safeHttpsUrl(String(m.url || '')) && !/[\s"<>]/.test(String(m.url)) ? String(m.url).slice(0, 300) : '';
-const view = m => ({ key: m.key, item: m.name, title: cut(m.title, 200), date: cut(m.date, 20) || null, hazard: cut(m.hazard, 200) || null, link: link(m) || null, kind: m.kind === 'warning' ? 'safety warning' : 'possible recall', what_to_do: cut(m.action, 300) || null });
-const lineOf = m => '- ' + (m.kind === 'warning' ? 'Safety warning' : 'Possible recall') + ' for ' + m.name + ': ' + cut(m.title, 200) + (m.date ? ' (' + cut(m.date, 20) + ')' : '') + (m.hazard ? '. Hazard: ' + cut(m.hazard, 200) : '') + (link(m) ? '. Notice: ' + link(m) : '') + ' (key ' + m.key + ')';
+const linkLine = (m, region) => { const n = app.recallNotice(m, region); return n.own ? 'Notice: ' + n.url : 'Official list: ' + n.url + (m.kind === 'warning' && m.num ? ' (search for ' + cut(m.num, 12) + ')' : ''); };
+const view = region => m => ({ key: m.key, item: m.name, title: cut(m.title, 200), date: cut(m.date, 20) || null, hazard: cut(m.hazard, 200) || null, link: app.recallNotice(m, region).url, kind: m.kind === 'warning' ? 'safety warning' : 'possible recall', what_to_do: cut(m.action, 300) || null });
+const lineOf = region => m => '- ' + (m.kind === 'warning' ? 'Safety warning' : 'Possible recall') + ' for ' + m.name + ': ' + cut(m.title, 200) + (m.date ? ' (' + cut(m.date, 20) + ')' : '') + (m.hazard ? '. Hazard: ' + cut(m.hazard, 200) : '') + '. ' + linkLine(m, region) + ' (key ' + m.key + ')';
 
 export const recallTools = [
   {
@@ -36,8 +37,8 @@ export const recallTools = [
         bb.binder.recalls.state = res.state;
         const live = app.activeRecallMatches(res.state, bb.warranties), src = app.recallSource(region);
         return { text: (res.failedBrands ? 'The recall list could not be reached for ' + plural(res.failedBrands, 'brand') + ', so this check is incomplete. Try again later.\n' : 'Checked ' + plural(brands.length, 'brand') + ' against ' + src.list + ' on ' + today() + '.\n')
-            + (live.length ? 'Possible matches. Each is a notice for the same brand and kind of product; check your own model and serial number against the notice:\n' + live.map(lineOf).join('\n') : 'No possible recall was found for what is in the binder.'),
-          data: { on: true, checked_on: res.state.checkedAt, incomplete: !!res.state.incomplete, brands_sent: brands, matches: live.map(view) } };
+            + (live.length ? 'Possible matches. Each is a notice for the same brand and kind of product; check your own model and serial number against the notice:\n' + live.map(lineOf(region)).join('\n') : 'No possible recall was found for what is in the binder.'),
+          data: { on: true, checked_on: res.state.checkedAt, incomplete: !!res.state.incomplete, brands_sent: brands, matches: live.map(view(region)) } };
       }, { allHomes: true });
     },
   },
@@ -48,8 +49,8 @@ export const recallTools = [
     async run(){
       const { b } = read({ allHomes: true });
       const st = b.binder.recalls.state, live = st ? app.activeRecallMatches(st, b.warranties) : [];
-      return { text: !b.binder.recalls.on ? 'The recall check is off.' : !st ? 'The recall check is on and has not been run yet.' : 'Last checked ' + (st.checkedAt || 'not completed') + (st.incomplete ? ' (incomplete)' : '') + '.\n' + (live.length ? live.map(lineOf).join('\n') : 'No possible recall on file.'),
-        data: { on: !!b.binder.recalls.on, checked_on: st ? st.checkedAt : null, matches: live.map(view) } };
+      return { text: !b.binder.recalls.on ? 'The recall check is off.' : !st ? 'The recall check is on and has not been run yet.' : 'Last checked ' + (st.checkedAt || 'not completed') + (st.incomplete ? ' (incomplete)' : '') + '.\n' + (live.length ? live.map(lineOf(b.binder.country)).join('\n') : 'No possible recall on file.'),
+        data: { on: !!b.binder.recalls.on, checked_on: st ? st.checkedAt : null, matches: live.map(view(b.binder.country)) } };
     },
   },
   {

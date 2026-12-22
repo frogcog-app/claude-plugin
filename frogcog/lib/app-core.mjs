@@ -377,12 +377,25 @@ function recallsFromResponse(region, json, brand){
   });
 }
 const CPSC_WARNINGS_PAGE = 'https://www.cpsc.gov/Recalls';
+const UK_RECALLS_PAGE = 'https://www.gov.uk/product-safety-alerts-reports-recalls';
+function cpscWarningUrl(w){
+  const u = String((w && w.u) || '');
+  return /^\/Warnings\/\d{4}\/[A-Za-z0-9-]{8,300}$/.test(u) ? 'https://www.cpsc.gov' + u : CPSC_WARNINGS_PAGE;
+}
+function recallNotice(m, region){
+  m = m || {};
+  const url = String(m.url || '').replace(/^http:\/\/(www\.)?cpsc\.gov\//i, 'https://www.cpsc.gov/');
+  if(url !== CPSC_WARNINGS_PAGE && /^https:\/\/([a-z0-9-]+\.)*(cpsc\.gov|saferproducts\.gov|gov\.uk)\/[^\s"'<>]+$/i.test(url))
+    return { url, own:true, label: m.kind === 'warning' ? 'View official warning' : 'View official recall', hint:'' };
+  if(region === 'GB') return { url:UK_RECALLS_PAGE, own:false, label:'See the official UK list', hint:'' };
+  return { url:CPSC_WARNINGS_PAGE, own:false, label:'See it on the CPSC\u2019s list', hint: m.num ? 'On the CPSC\u2019s list, search for ' + m.num + '.' : '' };
+}
 function warningsForBrand(feed, brand){
   const b = String(brand || '').trim();
   if(!b || !feed || !Array.isArray(feed.warnings)) return [];
   return feed.warnings.filter(w => w && w.t && namesBrand([w.t, w.p, w.co].join(' '), b)).map(w => {
     const due = /\bDue to (.+)$/i.exec(w.t);
-    return { RecallID: 'psw-' + (w.n || w.d + '-' + w.t.slice(0, 40)), kind: 'warning', num: w.n || '', URL: CPSC_WARNINGS_PAGE,
+    return { RecallID: 'psw-' + (w.n || w.d + '-' + w.t.slice(0, 40)), kind: 'warning', num: w.n || '', URL: cpscWarningUrl(w),
       Title: w.t, Products: [{ Name: w.p || '', Description: '' }], RecallDate: w.d || '',
       Hazards: due ? [{ Name: due[1].charAt(0).toUpperCase() + due[1].slice(1) }] : [], action: w.act || '' };
   });
@@ -1380,6 +1393,9 @@ export {
   UK_NOTICE_ONLY_MEASURES,
   recallsFromResponse,
   CPSC_WARNINGS_PAGE,
+  UK_RECALLS_PAGE,
+  cpscWarningUrl,
+  recallNotice,
   warningsForBrand,
   recallStateFor,
   recallBrand,
